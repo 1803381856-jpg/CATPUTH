@@ -19,10 +19,20 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon',
 };
 
+function sendJson(res, status, data) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  res.end(JSON.stringify(data));
+}
+
 async function serveStaticFile(res, baseDir, relPath) {
   const safePath = path.normalize(relPath).replace(/^(\.\.[/\\])+/, '');
-  const fullPath = path.resolve(baseDir, safePath);
-  if (!fullPath.startsWith(path.resolve(baseDir))) {
+  const baseResolved = path.resolve(baseDir);
+  const fullPath = path.resolve(baseResolved, safePath);
+  if (fullPath !== baseResolved && !fullPath.startsWith(baseResolved + path.sep)) {
     sendJson(res, 403, { error: 'FORBIDDEN' });
     return;
   }
@@ -75,10 +85,18 @@ export function createAppServer(options = {}) {
 // Start server if executed directly
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
-  const host = process.env.HOST || '127.0.0.1';
+  const isOpenRuntimes = Boolean(
+    process.env.OPEN_RUNTIMES_SECRET ||
+    process.env.OPEN_RUNTIMES_HOSTNAME ||
+    process.env.APPWRITE_SITE_ID ||
+    process.env.APPWRITE_FUNCTION_ID
+  );
+  const host = process.env.HOST || (process.env.PORT || isOpenRuntimes ? '0.0.0.0' : '127.0.0.1');
   const candidatePorts = process.env.PORT
     ? [Number(process.env.PORT)]
-    : [3080, 3081, 3082, 18080, 0];
+    : isOpenRuntimes
+      ? [3000]
+      : [3080, 3081, 3082, 18080, 0];
   const { server } = createAppServer();
 
   const tryListen = (idx) => {

@@ -268,3 +268,13 @@ test('expiration and rate limiting protections behave properly', async (t) => {
   }
   assert.equal(limited, true);
 });
+
+test('missing static files return clean 404 JSON without crashing', async (t) => {
+  const app = await startTestServer();
+  t.after(() => app.close());
+
+  const res = await fetch(`${app.baseUrl}/favicon.ico`);
+  assert.equal(res.status, 404);
+  const body = await res.json();
+  assert.equal(body.error, 'NOT_FOUND');
+});
