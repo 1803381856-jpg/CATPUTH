@@ -4,7 +4,7 @@
   "description": "Minecraft Crafting Table Security Graphical Verification Suite (Zero-Dependency Node.js + Web Component)",
   "type": "module",
   "scripts": {
-    "build": "node -e \"console.log('Zero-dependency Node.js server: no build step required')\"",
+    "build": "node scripts/build-appwrite.mjs",
     "start": "node server.js",
     "test": "node --test tests/*.test.js"
   },

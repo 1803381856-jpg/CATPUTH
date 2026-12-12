@@ -55,7 +55,7 @@ async function serveStaticFile(res, baseDir, relPath) {
   }
 }
 
-export function createAppServer(options = {}) {
+export function createAppHandler(options = {}) {
   const demoMode = options.demoMode ?? process.env.DEMO_MODE !== 'false';
   const siteVerifySecret = options.siteVerifySecret ?? process.env.SITEVERIFY_SECRET ?? null;
   const corsOrigin = options.corsOrigin ?? process.env.CORS_ORIGIN ?? '*';
@@ -70,15 +70,21 @@ export function createAppServer(options = {}) {
     ...options.serviceOptions,
   });
 
-  const server = http.createServer(createRequestHandler({
+  const handler = createRequestHandler({
     service,
     demoMode,
     siteVerifySecret,
     corsOrigin,
     serveSdk: (res, file) => serveStaticFile(res, SDK_DIR, file),
     servePublic: (res, file) => serveStaticFile(res, PUBLIC_DIR, file),
-  }));
+  });
 
+  return { handler, service };
+}
+
+export function createAppServer(options = {}) {
+  const { handler, service } = createAppHandler(options);
+  const server = http.createServer(handler);
   return { server, service };
 }
 
