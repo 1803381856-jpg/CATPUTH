@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的世界合成表安全图形验证 · MC Craft CAPTCHA</title>
+  <link rel="icon" type="image/png" href="/crafting-table.png" />
+  <link rel="stylesheet" href="/styles.css?v=5" />
+  <script type="module" src="/sdk/mc-craft-captcha.js?v=4"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <img class="brand-icon" src="/crafting-table.png" alt="工作台 Logo" />
+        <div>
+          <h1>MC Craft CAPTCHA</h1>
+          <p>我的世界工作台 3×3 合成表安全图形验证系统（零依赖原生版）</p>
+        </div>
+      </div>
+      <div class="stats-bar" id="statsBar" aria-live="polite">
+        <span class="stat-pill">发题 <strong id="statIssued">0</strong></span>
+        <span class="stat-pill stat-ok">通过 <strong id="statPassed">0</strong></span>
+        <span class="stat-pill stat-warn">失败 <strong id="statFailed">0</strong></span>
+        <span class="stat-pill stat-danger">拦截重放 <strong id="statReplays">0</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-layout">
+    <!-- Left: Live Protected Form + Widget -->
+    <section class="card demo-card">
+      <div class="card-head">
+        <div>
+          <h2>实战集成演示</h2>
+          <p class="muted">模拟受合成验证码保护的游戏社区/服务器登录入口</p>
+        </div>
+        <button type="button" class="btn btn-outline" id="openCatalogBtn">合成图鉴参考 (234款)</button>
+      </div>
+
+      <div class="toolbar">
+        <div class="control-group">
+          <label for="difficultySelect">难度等级</label>
+          <select id="difficultySelect">
+            <option value="easy">简单 (Easy · 6选材)</option>
+            <option value="normal" selected>标准 (Normal · 8选材)</option>
+            <option value="hard">困难 (Hard · 9选材+高扰动)</option>
+            <option value="mixed">随机混合 (Mixed)</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label for="themeSelect">工作台皮肤</label>
+          <select id="themeSelect">
+            <option value="classic" selected>经典石材工作台</option>
+            <option value="obsidian">暗黑黑曜石主题</option>
+          </select>
+        </div>
+      </div>
+
+      <form id="demoLoginForm" class="login-form">
+        <div class="form-row">
+          <div class="field">
+            <label for="usernameInput">玩家 ID</label>
+            <input id="usernameInput" name="username" type="text" value="Steve" placeholder="输入游戏账号" required />
+          </div>
+          <div class="field">
+            <label for="passwordInput">登录口令</label>
+            <input id="passwordInput" name="password" type="password" value="diamond_pickaxe_2026" placeholder="任意演示口令" required />
+          </div>
+        </div>
+
+        <div class="captcha-mount">
+          <mc-craft-captcha
+            id="captchaWidget"
+            difficulty="normal"
+            theme="classic"
+            name="mc_captcha_token">
+          </mc-craft-captcha>
+        </div>
+
+        <div class="submit-row">
+          <button type="submit" class="btn btn-primary" id="loginSubmitBtn">提交登录并核销令牌</button>
+          <button type="button" class="btn btn-danger-soft" id="replayTestBtn" disabled>测试重放攻击</button>
+        </div>
+      </form>
+
+      <div id="loginResult" class="result-box hidden" role="status"></div>
+    </section>
+
+    <!-- Right: Live Audit & Integration Docs -->
+    <section class="card inspector-card">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="audit">实时安全报文审计</button>
+        <button type="button" class="tab-btn" data-tab="sdk">SDK 嵌入与服务端接入</button>
+        <button type="button" class="tab-btn" data-tab="security">安全机制说明</button>
+      </div>
+
+      <div class="tab-pane active" id="tab-audit">
+        <div class="audit-intro">
+          每次发题或校验都会实时记录真实网络请求与响应，直观验证：<strong>前端响应零明文配方/物品 ID 泄露</strong>、<strong>随机干扰槽位 Token</strong>、<strong>一次性 PassToken 核销</strong>。
+        </div>
+        <div class="audit-list" id="auditLogList">
+          <div class="audit-empty">等待验证码加载事件...</div>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="tab-sdk">
+        <div class="doc-block">
+          <h3>1. 前端页面引入 Web Component</h3>
+          <pre><code>&lt;script type="module" src="/sdk/mc-craft-captcha.js"&gt;&lt;/script&gt;
+
+&lt;form action="/login" method="POST"&gt;
+  &lt;!-- 组件会自动维护隐藏域 name="mc_captcha_token" --&gt;
+  &lt;mc-craft-captcha
+    id="captcha"
+    difficulty="normal"
+    theme="classic"
+    name="mc_captcha_token"&gt;
+  &lt;/mc-craft-captcha&gt;
+  &lt;button type="submit"&gt;提交&lt;/button&gt;
+&lt;/form&gt;</code></pre>
+        </div>
+
+        <div class="doc-block">
+          <h3>2. 监听验证成功事件（SPA / Fetch 模式）</h3>
+          <pre><code>const widget = document.getElementById('captcha');
+widget.addEventListener('captcha-verified', (e) =&gt; {
+  const { passToken, craftResult, solveTimeMs } = e.detail;
+  console.log('通行令牌:', passToken, '合成:', craftResult);
+});
+
+// 也可随时调用：widget.getToken() / widget.isVerified() / widget.reset()</code></pre>
+        </div>
+
+        <div class="doc-block">
+          <h3>3. 业务后端一次性核销 (Siteverify API)</h3>
+          <pre><code>// POST /api/captcha/siteverify
+const verifyRes = await fetch('http://127.0.0.1:3080/api/captcha/siteverify', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ passToken: req.body.mc_captcha_token })
+});
+const result = await verifyRes.json();
+// result.success === true 时放行；同一 passToken 第二次调用会返回 TOKEN_ALREADY_USED</code></pre>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="tab-security">
+        <ul class="security-list">
+          <li>
+            <strong>服务端随机出题与隔离映射：</strong>
+            挑战接口仅返回随机生成的 12 位十六进制 <code>slotToken</code> 与图片地址，不在响应体或 DOM 属性中暴露任何物品 ID（如 <code>diamond</code>）或中文名称。
+          </li>
+          <li>
+            <strong>纯后端动态 PNG 像素混淆渲染：</strong>
+            Node.js 内置 <code>zlib</code> 实时合成 136×136 原版材质 PNG，按题目种子注入微偏移（±2px）、RGB 像素级亮度微扰、背景微粒与抗 OCR 干扰细线，杜绝静态图库 MD5/SHA256 碰撞识别。
+          </li>
+          <li>
+            <strong>真实 MC 工作台匹配内核：</strong>
+            支持子网格平移（如 2×2 工作台、1×2 火把可在 3×3 任意合法位置摆放）、左右水平镜像（如斧、锄、弓、钓鱼竿、剪刀）以及无序配方（末影之眼），同时严格拒绝多余杂物。
+          </li>
+          <li>
+            <strong>防暴破与防重放双重锁：</strong>
+            <code>challengeToken</code> 与 <code>passToken</code> 均采用 HMAC-SHA256 签名及常量时间比对；单题最多允许 3 次试错即作废；<code>passToken</code> 绑定一次性 <code>jti</code> Nonce，二次提交触发 <code>409 TOKEN_ALREADY_USED</code>。
+          </li>
+          <li>
+            <strong>IP 滑动窗口限流：</strong>
+            内置挑战签发与提交验证的滑动窗口频率限制，防止高频脚本刷取题库。
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Recipe Compendium Modal (Demo Helper) -->
+  <div class="modal-backdrop hidden" id="catalogModal" role="dialog" aria-modal="true" aria-labelledby="catalogTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h2 id="catalogTitle">支持合成表图鉴（测试参考）</h2>
+          <p class="muted">本窗口仅在演示模式 (DEMO_MODE=true) 下提供，方便调试与核对合成公式</p>
+        </div>
+        <button type="button" class="btn btn-outline" id="closeCatalogBtn">关闭</button>
+      </div>
+      <div class="catalog-toolbar">
+        <div class="catalog-filter">
+          <button type="button" class="chip active" data-diff="all">全部 (234)</button>
+          <button type="button" class="chip" data-diff="easy">简单</button>
+          <button type="button" class="chip" data-diff="normal">标准</button>
+          <button type="button" class="chip" data-diff="hard">困难</button>
+        </div>
+        <input type="search" id="catalogSearch" class="catalog-search" placeholder="搜索物品中文或英文名..." />
+      </div>
+      <div class="catalog-grid" id="catalogGrid"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js?v=5"></script>
+</body>
+</html>
